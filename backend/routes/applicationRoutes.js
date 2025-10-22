@@ -1,16 +1,30 @@
-const express = require('express');
+import express from "express";
+import {
+  applyJob,
+  getCandidateApplications,
+  step1Application,
+  step2Application,
+  step3Application,
+  submitApplication,
+  updateApplicationStage,
+} from "../controllers/applicationcontroller.js";
+import { protectCandidate } from "../middleware/authMiddleware.js";
+
 const router = express.Router();
-const { applyJob, getCandidateApplications } = require('../controllers/applicationController');
-const { protect } = require('../middleware/authMiddleware');
-const { updateStageStatus } = require('../controllers/applicationController');
 
 // Candidate applies for a job
-router.post('/apply', protect, applyJob);
+router.post("/apply", protectCandidate, applyJob);
 
-// Get all applications for a candidate
-router.get('/', protect, getCandidateApplications);
+// Get all applications of logged-in candidate
+router.get("/", protectCandidate, getCandidateApplications);
 
-// Recruiter updates candidate stage
-router.put('/:id/stage', protect, updateStageStatus);
+// Multi-step application process
+router.post("/step1/:jobId", protectCandidate, step1Application);
+router.post("/step2/:jobId", protectCandidate, step2Application);
+router.post("/step3/:jobId", protectCandidate, step3Application);
+router.post("/submit/:jobId", protectCandidate, submitApplication);
 
-module.exports = router;
+// Update application stage (used by recruiter/admin)
+router.put("/stage", protectCandidate, updateApplicationStage);
+
+export default router;

@@ -1,18 +1,15 @@
-const mongoose = require('mongoose');
-const dotenv = require('dotenv');
+import mongoose from "mongoose";
+import dotenv from "dotenv";
 dotenv.config();
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    console.log('MongoDB Connected!');
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("✅ MongoDB Connected Successfully");
   } catch (error) {
-    console.error('MongoDB connection failed:', error.message);
-    process.exit(1); // stop server if DB fails
+    console.error("❌ MongoDB Connection Failed:", error.message);
+    // Don't exit process, just log the error
   }
 };
 
-module.exports = connectDB;
+export default connectDB;
