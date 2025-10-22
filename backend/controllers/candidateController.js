@@ -1,60 +1,75 @@
 import Candidate from "../models/Candidate.js";
-import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 
-// Register Candidate
+// Generate JWT
+const generateToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+};
+
+// Register candidate
 export const registerCandidate = async (req, res) => {
-  try {
-    const { name, email, password, skills, experience, resume } = req.body;
+  const { name, email, password, skills, github, linkedin } = req.body;
 
+  try {
     const existing = await Candidate.findOne({ email });
-    if (existing) return res.status(400).json({ message: "Candidate already exists" });
+    if (existing) return res.status(400).json({ message: "Email already exists" });
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const newCandidate = new Candidate({ name, email, password: hashedPassword, skills, experience, resume });
-    await newCandidate.save();
+    const candidate = await Candidate.create({
+      name,
+      email,
+      password: hashedPassword,
+      skills,
+      github,
+      linkedin,
+    });
 
-    res.status(201).json({ message: "Candidate registered successfully" });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(201).json({
+      _id: candidate._id,
+      name: candidate.name,
+      email: candidate.email,
+      github: candidate.github,
+      linkedin: candidate.linkedin,
+      token: generateToken(candidate._id),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
 
-// Login Candidate
+// Login candidate
 export const loginCandidate = async (req, res) => {
+  const { email, password } = req.body;
+
   try {
-    const { email, password } = req.body;
     const candidate = await Candidate.findOne({ email });
-    if (!candidate) return res.status(404).json({ message: "Candidate not found" });
+    if (!candidate) return res.status(400).json({ message: "Invalid email or password" });
 
-    const match = await bcrypt.compare(password, candidate.password);
-    if (!match) return res.status(400).json({ message: "Invalid credentials" });
+    const isMatch = await bcrypt.compare(password, candidate.password);
+    if (!isMatch) return res.status(400).json({ message: "Invalid email or password" });
 
-    const token = jwt.sign({ id: candidate._id }, process.env.JWT_SECRET, { expiresIn: "1h" });
-
-    res.json({ token, candidate });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(200).json({
+      _id: candidate._id,
+      name: candidate.name,
+      email: candidate.email,
+      github: candidate.github,
+      linkedin: candidate.linkedin,
+      token: generateToken(candidate._id),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
 
-// Get Profile
+// Get logged-in candidate profile
 export const getCandidateProfile = async (req, res) => {
   try {
-    const candidate = await Candidate.findById(req.user.id).select("-password");
-    res.json(candidate);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
-// Update Profile
-export const updateCandidateProfile = async (req, res) => {
-  try {
-    const updated = await Candidate.findByIdAndUpdate(req.user.id, req.body, { new: true }).select("-password");
-    res.json(updated);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+    const candidate = await Candidate.findById(req.candidate._id).select("-password");
+    if (!candidate) return res.status(404).json({ message: "Candidate not found" });
+    res.status(200).json(candidate);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
